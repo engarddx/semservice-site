@@ -16,6 +16,12 @@ exports.handler = async (event) => {
     };
   }
 
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${apiKey}`,
+    'X-Location-Id': locationId,
+  };
+
   try {
     const { name, phone, comment, items } = JSON.parse(event.body || '{}');
 
@@ -27,47 +33,57 @@ exports.handler = async (event) => {
       };
     }
 
-    const lines = items.map((item) => ({
-      kind: 'product',
-      ref_id: item.id,
-      name: item.name,
-      sku: item.sku || null,
-      unit: item.unit || 'шт',
-      quantity: String(item.qty),
-      price: String(item.price),
-    }));
-
-    const total = items.reduce((sum, item) => sum + Number(item.price) * Number(item.qty), 0).toFixed(2);
-    const fullComment = `Замовлення з сайту Semservice | Клієнт: ${name} | Тел: ${phone}${comment ? ` | Коментар: ${comment}` : ''}`;
-
-    const res = await fetch(`${CRM_BASE}/api/sales/drafts`, {
+    const orderRes = await fetch(`${CRM_BASE}/api/orders`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-        'X-Location-Id': locationId,
-      },
+      headers,
       body: JSON.stringify({
-        lines,
         location_id: locationId,
-        comment: fullComment,
-        total,
+        client: {
+          name,
+          phone,
+          allow_duplicate: true,
+        },
       }),
     });
 
-    const data = await res.json();
-    if (!res.ok) {
+    const orderData = await orderRes.json();
+    if (!orderRes.ok) {
       return {
-        statusCode: res.status,
+        statusCode: orderRes.status,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ error: data?.error?.message || 'Помилка створення замовлення в CRM' }),
+        body: JSON.stringify({ error: orderData?.error?.message || 'Помилка створення замовлення в CRM' }),
       };
+    }
+
+    const orderId = orderData.id;
+
+    for (const item of items) {
+      await fetch(`${CRM_BASE}/api/orders/${orderId}/items`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          kind: 'product',
+          product_id: item.id,
+          quantity: String(item.qty),
+          price: String(item.price),
+        }),
+      });
+    }
+
+    if (comment) {
+      await fetch(`${CRM_BASE}/api/orders/${orderId}/comments`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          text: `Замовлення з сайту Semservice: ${comment}`,
+        }),
+      });
     }
 
     return {
       statusCode: 201,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ok: true, id: data.id }),
+      body: JSON.stringify({ ok: true, id: orderId, number: orderData.display_number }),
     };
   } catch (err) {
     return {
