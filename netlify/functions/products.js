@@ -18,26 +18,33 @@ exports.handler = async (event) => {
   };
 
   try {
-    const q = event.queryStringParameters?.q ? `&q=${encodeURIComponent(event.queryStringParameters.q)}` : '';
-    const [prodRes, catRes] = await Promise.all([
-      fetch(`${CRM_BASE}/api/products?page_size=100${q}`, { headers }),
-      fetch(`${CRM_BASE}/api/product-categories`, { headers }),
-    ]);
+    const catRes = await fetch(`${CRM_BASE}/api/product-categories`, { headers });
+    const allCategories = catRes.ok ? await catRes.json() : [];
 
+    const shopCat = allCategories.find(
+      (c) => c.name && c.name.trim().toLowerCase() === 'інтернет магазин'
+    );
+
+    const catParam = shopCat ? `&category_id=${encodeURIComponent(shopCat.id)}` : '';
+    const q = event.queryStringParameters?.q ? `&q=${encodeURIComponent(event.queryStringParameters.q)}` : '';
+
+    const prodRes = await fetch(`${CRM_BASE}/api/products?page_size=200${catParam}${q}`, { headers });
     if (!prodRes.ok) {
       const text = await prodRes.text();
       return { statusCode: prodRes.status, body: text };
     }
 
     const prodData = await prodRes.json();
-    const categories = catRes.ok ? await catRes.json() : [];
+    const subCategories = shopCat
+      ? allCategories.filter((c) => c.parent_id === shopCat.id)
+      : allCategories;
 
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         products: prodData.items || [],
-        categories,
+        categories: subCategories,
       }),
     };
   } catch (err) {
