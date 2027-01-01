@@ -358,7 +358,7 @@
       productsArea.innerHTML = `<div class="products-grid">${filtered.map((p) => {
         const qty = Number(p.quantity || 0);
         const imgHtml = p.photo_url
-          ? `<img src="https://crm.bevend.com.ua${p.photo_url}" alt="${p.name}" loading="lazy">`
+          ? `<img src="/.netlify/functions/photo?id=${p.id}" alt="${p.name}" loading="lazy">`
           : `<span class="no-img">🛠️</span>`;
         return `
           <article class="product-card">
