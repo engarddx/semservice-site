@@ -1,0 +1,22 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/.netlify/functions/products", "destination": "/api/products" },
+    { "source": "/.netlify/functions/order", "destination": "/api/order" },
+    { "source": "/.netlify/functions/photo", "destination": "/api/photo" }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "istil.in.ua" }],
+      "destination": "https://semservice.com.ua/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.istil.in.ua" }],
+      "destination": "https://semservice.com.ua/:path*",
+      "permanent": true
+    }
+  ]
+}

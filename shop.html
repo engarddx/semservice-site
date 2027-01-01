@@ -84,6 +84,21 @@
     .shop-hero h1 { font-size: clamp(26px, 3.5vw, 38px); font-weight: 800; margin-bottom: 8px; }
     .shop-hero p { color: #b4bcc9; font-size: 16px; }
 
+    /* Brand Banners */
+    .shop-brands {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
+      margin-top: 24px;
+    }
+    .shop-brand-card {
+      overflow: hidden; border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--white);
+      box-shadow: 0 4px 14px rgba(20, 22, 25, 0.06);
+    }
+    .shop-brand-card img {
+      width: 100%; height: auto; display: block; object-fit: cover;
+    }
+
     /* Controls */
     .shop-controls {
       display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
@@ -180,6 +195,7 @@
 
     @media (max-width: 980px) {
       .products-grid { grid-template-columns: repeat(2, 1fr); }
+      .shop-brands { grid-template-columns: 1fr; }
       .nav { display: none; }
     }
     @media (max-width: 560px) {
@@ -219,6 +235,15 @@
   </section>
 
   <main class="container">
+    <div class="shop-brands">
+      <div class="shop-brand-card">
+        <img src="/banner-ekokemika.jpg" alt="Ekokemika — Made in Italy">
+      </div>
+      <div class="shop-brand-card">
+        <img src="/banner-sipom.jpg" alt="SiPOM — Professional Car Wash &amp; Car Care Products">
+      </div>
+    </div>
+
     <div class="shop-controls">
       <input type="search" id="searchInput" class="search-input" placeholder="Пошук за назвою або артикулом...">
       <div class="cats" id="catsWrap">
@@ -383,7 +408,10 @@
       try {
         const res = await fetch('/.netlify/functions/products');
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Помилка завантаження');
+        if (!res.ok) {
+          const msg = typeof data.error === 'string' ? data.error : (data.error?.message || JSON.stringify(data.error || data));
+          throw new Error(msg);
+        }
 
         allProducts = data.products || [];
         const cats = data.categories || [];
