@@ -86,7 +86,7 @@
 
     /* Brand Banners */
     .shop-brands {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
       margin-top: 24px;
     }
     .shop-brand-card {
@@ -96,7 +96,7 @@
       box-shadow: 0 4px 14px rgba(20, 22, 25, 0.06);
     }
     .shop-brand-card img {
-      width: 100%; height: auto; display: block; object-fit: cover;
+      width: 100%; height: 100%; aspect-ratio: 16 / 8; display: block; object-fit: cover;
     }
 
     /* Controls */
@@ -128,13 +128,14 @@
     }
     .product-img {
       height: 180px; background: #eef1f5; display: grid; place-items: center;
-      overflow: hidden;
+      overflow: hidden; cursor: pointer;
     }
     .product-img img { width: 100%; height: 100%; object-fit: cover; }
     .product-img .no-img { font-size: 40px; color: #9aa2b1; }
     .product-body { padding: 16px; display: flex; flex-direction: column; flex-grow: 1; }
     .product-sku { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .product-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; flex-grow: 1; }
+    .product-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; flex-grow: 1; cursor: pointer; }
+    .product-title:hover { color: var(--yellow-hover); }
     .product-stock { font-size: 12px; font-weight: 600; margin-bottom: 12px; }
     .in-stock { color: #15803d; }
     .out-stock { color: #b45309; }
@@ -242,6 +243,9 @@
       <div class="shop-brand-card">
         <img src="/banner-sipom.jpg" alt="SiPOM — Professional Car Wash &amp; Car Care Products">
       </div>
+      <div class="shop-brand-card">
+        <img src="/banner-karcher.webp" alt="Kärcher — Чистота без компромісів">
+      </div>
     </div>
 
     <div class="shop-controls">
@@ -255,6 +259,17 @@
       <div class="status-msg">Завантаження товарів зі складу...</div>
     </div>
   </main>
+
+  <!-- Product Detail Modal -->
+  <div class="modal-backdrop" id="productModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="pmTitle">Товар</h2>
+        <button class="close-btn" id="closePmBtn">&times;</button>
+      </div>
+      <div id="pmBody"></div>
+    </div>
+  </div>
 
   <!-- Cart Modal -->
   <div class="modal-backdrop" id="cartModal">
@@ -387,10 +402,10 @@
           : `<span class="no-img">🛠️</span>`;
         return `
           <article class="product-card">
-            <div class="product-img">${imgHtml}</div>
+            <div class="product-img" onclick="openProduct('${p.id}')">${imgHtml}</div>
             <div class="product-body">
               ${p.sku ? `<div class="product-sku">Арт: ${p.sku}</div>` : ''}
-              <h3 class="product-title">${p.name}</h3>
+              <h3 class="product-title" onclick="openProduct('${p.id}')">${p.name}</h3>
               <div class="product-stock ${qty > 0 ? 'in-stock' : 'out-stock'}">
                 ${qty > 0 ? `✓ В наявності (${qty} ${p.unit || 'шт'})` : 'Під замовлення'}
               </div>
@@ -436,6 +451,37 @@
         productsArea.innerHTML = `<div class="status-msg">Не вдалося завантажити товари: ${err.message}</div>`;
       }
     }
+
+    const productModal = document.getElementById('productModal');
+    const pmTitle = document.getElementById('pmTitle');
+    const pmBody = document.getElementById('pmBody');
+
+    function openProduct(productId) {
+      const p = allProducts.find((x) => x.id === productId);
+      if (!p) return;
+      const qty = Number(p.quantity || 0);
+      pmTitle.textContent = p.name;
+      pmBody.innerHTML = `
+        ${p.photo_url ? `<img src="/.netlify/functions/photo?id=${p.id}" alt="${p.name}" style="width:100%;max-height:260px;object-fit:contain;background:#f6f7f9;border-radius:10px;margin-bottom:14px;">` : ''}
+        ${p.sku ? `<div style="font-size:13px;color:#5f6672;margin-bottom:6px;">Артикул: ${p.sku}</div>` : ''}
+        <div class="product-stock ${qty > 0 ? 'in-stock' : 'out-stock'}" style="margin-bottom:12px;">
+          ${qty > 0 ? `✓ В наявності (${qty} ${p.unit || 'шт'})` : 'Під замовлення'}
+        </div>
+        <div style="font-size:14px;color:#1b1e23;white-space:pre-line;background:#f6f7f9;padding:12px 14px;border-radius:10px;margin-bottom:16px;">
+          ${p.comment ? p.comment : 'Опис товару уточнюйте у менеджера.'}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+          <strong style="font-size:22px;">${Number(p.price || 0).toFixed(0)} грн</strong>
+          <button type="button" class="btn btn-primary" onclick="addToCart('${p.id}'); productModal.classList.remove('open');">В кошик</button>
+        </div>
+      `;
+      productModal.classList.add('open');
+    }
+
+    document.getElementById('closePmBtn').addEventListener('click', () => productModal.classList.remove('open'));
+    productModal.addEventListener('click', (e) => {
+      if (e.target === productModal) productModal.classList.remove('open');
+    });
 
     searchInput.addEventListener('input', renderProducts);
     document.getElementById('openCartBtn').addEventListener('click', () => {
